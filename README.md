@@ -1,0 +1,85 @@
+# snow
+
+A private dashboard for six Wasatch resorts: recent snow totals, canyon conditions, and every live camera
+on one page. No accounts, no keys, no scraping.
+
+## Run it
+
+```sh
+mise install        # node 26 + pnpm
+pnpm install
+pnpm dev            # api on :8787, web on :5173
+```
+
+Open <http://localhost:5173>. In production, `pnpm build && pnpm start` serves the built UI from the API on
+<http://127.0.0.1:8787>.
+
+## What's on the page
+
+| Section | Content | Source | Refresh |
+|---|---|---|---|
+| Snow | 6 resorts × 24h / 48h / 72h / 7d / storm / season + 14-day sparkline + base depth | NOAA National Gridded Snowfall Analysis (4 km, 12Z), NRCS SNOTEL | 3 h |
+| Gauge | Measured daily snowfall where a real station exists | ACIS / GHCN-Daily: `ALTA`, `SILVER LAKE BRIGHTON` | 1 h |
+| Forecast | 6 resorts × 72 h: snow, temp, wind, gust, POP, NWS weather text; hourly chart + 6 h blocks | `api.weather.gov` gridpoints | 30 min |
+| Canyons | LCC, BCC, Parley's: plow count, lane closures, avalanche closure zones, every road cam | UDOT ArcGIS services | 2–5 min |
+| Cameras | 46 resort cams + 25 UDOT road cams, proxied and cached; corridor sheet per canyon | resort feeds, UDOT CCTV | 90 s |
+| Links | official status / forecast / avalanche pages | — | — |
+
+### Snow numbers
+
+The 24/48/72 h, 7 d, storm and season columns all come from one source: the 12Z National Gridded Snowfall
+Analysis. Each daily 24-hour TIF is sampled at the resort coordinates (3×3 max around the point), and the
+columns are sums of those daily analyses, so every row shares the same clock and method.
+
+Two caveats, both visible in the UI:
+
+- The grid is 4 km, so Alta/Snowbird share a cell, as do Brighton/Solitude. Their numbers will match.
+- Two stations publish real daily snowfall (Alta at 8,710 ft, Silver Lake Brighton at 8,740 ft). Those are
+  shown as `gauge`, and they usually read *lower* than the gridded analysis. Different measurement, not a bug.
+
+Deer Valley and Snowbasin have no snowfall gauge in the public record, so their numbers are analysis-only.
+
+### Forecast numbers
+
+Each resort's NWS gridpoint (`/gridpoints/SLC/x,y`) is fetched every 30 minutes with `If-Modified-Since`, so most
+refreshes are `304`s. `snowfallAmount` (mm) is converted to inches, temperature to °F, wind to mph, and the
+variable-length grid intervals are expanded into hourly buckets for the next 72 hours. Accumulation layers hold the
+total for their whole interval, so they are divided across the interval's hours before summing — otherwise a 6-hour
+value would be counted six times. The 24/48/72 h columns are sums of those hourly buckets. Grid update time is shown
+per resort; this is model guidance, not a measurement.
+
+### Road numbers
+
+UDOT's canyon travel-time services (`CC_Routes_TT`, `Summit_County_Travel_Times`) are not used. They published
+data dated March 2025 and appear to be populated only during canyon operations, so the dashboard shows the
+things that are live instead: plows, lane closures, avalanche closure zones, message signs and cameras.
+
+## Layout
+
+```
+server/src/
+  config.ts            resorts, corridors, camera inventory
+  board.ts             joins sources into the two API shapes
+  db.ts                SQLite cache (stale-while-revalidate) + travel-time history
+  sources/nohrsc.ts    NOAA TIF download + raster sampling
+  sources/acis.ts      observed daily snowfall
+  sources/snotel.ts    snow depth / SWE
+  sources/nws.ts       NWS gridpoints: 72 h forecast
+  sources/udot.ts      closures, camera inventory
+  sources/hdrelay.ts   Snowbasin player -> camera id + still frames
+  index.ts             Hono app, /api/*, camera proxy
+web/src/               Svelte 5 single page (board, corridor sheet, forecast sheet)
+```
+
+## Fetching policy
+
+One server, one fetch per source per TTL, cached in SQLite so a restart never stampedes upstream. Images are
+proxied and cached for 90 s instead of being hotlinked from every browser, and a per-host circuit breaker stops
+retrying an origin for 5 minutes after three consecutive failures. Snowbasin's cameras render through
+HD Relay's own player inside an iframe (`/api/hdrelay/:id`), with still frames for the tiles from their
+snapshot endpoint (`/api/hdrelay/:id/preview`) so their script never runs in the dashboard page.
+
+## Notes
+
+- Not affiliated with any resort or agency. Verify before you drive.
+- The 4 km analysis is not a measurement; the gauges are sparse. Treat these as comparison numbers.
