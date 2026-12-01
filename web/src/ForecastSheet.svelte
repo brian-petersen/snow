@@ -4,6 +4,18 @@
   let { resort, onclose }: { resort: ResortForecast; onclose: () => void } = $props()
 
   let hover = $state<number | null>(null)
+  let chartEl = $state<SVGSVGElement | null>(null)
+
+  /** Map a pointer/finger position to the 6h block under it. Taps select and stay selected. */
+  function pickBlock(clientX: number) {
+    const el = chartEl
+    if (!el || !blocks.length) return
+    const rect = el.getBoundingClientRect()
+    if (!rect.width) return
+    const frac = Math.min(0.999999, Math.max(0, (clientX - rect.left) / rect.width))
+    const i = blocks.findIndex((b) => frac >= b.i0 / N && frac < b.i1 / N)
+    if (i >= 0) hover = i
+  }
 
   const hours: ForecastHour[] = $derived(resort.hours)
   const N = $derived(hours.length || 72)
@@ -150,8 +162,20 @@
 
     <div class="fc-readout">{hoverBlock ? blockText(hoverBlock) : ''}</div>
 
-    <div class="fc-chart" role="presentation" onmouseleave={() => (hover = null)}>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <div class="fc-chart" role="presentation">
+      <svg
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        bind:this={chartEl}
+        onpointerdown={(e) => pickBlock(e.clientX)}
+        onpointermove={(e) => {
+          if (e.pointerType === 'mouse' || e.buttons) pickBlock(e.clientX)
+        }}
+        onpointerleave={(e) => {
+          if (e.pointerType === 'mouse') hover = null
+        }}
+      >
         {#each blocks as b, bi (b.key)}
           <rect
             class="fc-bar"
@@ -173,7 +197,7 @@
             height="100"
           ></rect>
         {/if}
-        {#each blocks as b, bi (b.key)}
+        {#each blocks as b (b.key)}
           <rect
             class="fc-hit"
             x={(b.i0 / N) * 100}
@@ -181,8 +205,6 @@
             width={((b.i1 - b.i0) / N) * 100}
             height="100"
             role="presentation"
-            onmouseenter={() => (hover = bi)}
-            onclick={() => (hover = hover === bi ? null : bi)}
           ></rect>
         {/each}
       </svg>

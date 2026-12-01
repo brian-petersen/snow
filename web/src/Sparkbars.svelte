@@ -2,6 +2,24 @@
   let { values, labels }: { values: number[]; labels: string[] } = $props()
 
   let hover = $state<number | null>(null)
+  let bars = $state<HTMLDivElement | null>(null)
+
+  /** Select the slot nearest the pointer/finger so touch works and taps don't toggle off. */
+  function pick(clientX: number) {
+    const el = bars
+    if (!el || !values.length) return
+    let best = 0
+    let bestDist = Infinity
+    for (let i = 0; i < el.children.length; i++) {
+      const rect = (el.children[i] as HTMLElement).getBoundingClientRect()
+      const dist = Math.abs(clientX - (rect.left + rect.width / 2))
+      if (dist < bestDist) {
+        bestDist = dist
+        best = i
+      }
+    }
+    hover = best
+  }
 
   const max = $derived(Math.max(...values, 1))
 
@@ -19,18 +37,21 @@
 </script>
 
 <!-- Readout sits above the bars so the pointer never covers it. -->
-<div class="sparkwrap" onmouseleave={() => (hover = null)} role="presentation">
+<div
+  class="sparkwrap"
+  role="presentation"
+  onpointerdown={(e) => pick(e.clientX)}
+  onpointermove={(e) => {
+    if (e.pointerType === 'mouse' || e.buttons) pick(e.clientX)
+  }}
+  onpointerleave={(e) => {
+    if (e.pointerType === 'mouse') hover = null
+  }}
+>
   <div class="readout" aria-live="polite">{hover !== null ? label(hover) : ''}</div>
-  <div class="bars">
+  <div class="bars" bind:this={bars}>
     {#each values as v, i}
-      <span
-        class="slot"
-        class:on={hover === i}
-        title={label(i)}
-        role="presentation"
-        onmouseenter={() => (hover = i)}
-        onclick={() => (hover = hover === i ? null : i)}
-      >
+      <span class="slot" class:on={hover === i} title={label(i)} role="presentation">
         <span
           class="bar"
           class:on={hover === i}

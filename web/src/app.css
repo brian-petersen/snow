@@ -140,7 +140,9 @@ section {
 
 .scroll-x {
   overflow-x: auto;
+  overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
 }
 
 table.board {
@@ -240,6 +242,9 @@ tr:hover th {
   flex-direction: column;
   gap: 3px;
   align-items: flex-end;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .sparkwrap .bars {
   position: relative;
@@ -290,11 +295,13 @@ tr:hover th {
   background: #bae6fd;
 }
 .sparkwrap .readout {
+  width: 100%;
   height: 12px;
   font-size: 9.5px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  text-align: right;
 }
 
 /* ------------------------------------------------------------------ corridors */
@@ -722,8 +729,8 @@ footer {
   body {
     padding: 10px 10px 50px;
   }
+  /* Keep the table's min-width so it scrolls horizontally instead of hiding columns. */
   table.board {
-    min-width: 0;
     font-size: 13px;
   }
   table.board th,
@@ -731,18 +738,7 @@ footer {
     padding: 7px 6px;
   }
   table.board th[scope='row'] {
-    min-width: 104px;
     padding-left: 8px;
-  }
-  table.board th:first-child {
-    width: 38%;
-  }
-  .c48,
-  .c72,
-  .cstorm,
-  .cbase,
-  .cspark {
-    display: none;
   }
   .name {
     font-size: 13.5px;
@@ -783,6 +779,9 @@ footer {
   display: block;
   border-radius: 6px;
   background: linear-gradient(to bottom, rgba(125, 211, 252, 0.04), transparent);
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .fc-bar {
   fill: #7dd3fc;
@@ -879,18 +878,12 @@ footer {
 }
 
 @media (max-width: 640px) {
+  /* Keep the table's min-width so it scrolls horizontally instead of hiding columns. */
   .fc-table {
-    min-width: 0;
     font-size: 11.5px;
   }
-  .fc-table th:nth-child(4),
-  .fc-table td:nth-child(4),
-  .fc-table th:nth-child(6),
-  .fc-table td:nth-child(6) {
-    display: none;
-  }
   .fc-table td.sky {
-    max-width: 96px;
+    max-width: 160px;
   }
 }
 
