@@ -54,6 +54,14 @@ UDOT's canyon travel-time services (`CC_Routes_TT`, `Summit_County_Travel_Times`
 data dated March 2025 and appear to be populated only during canyon operations, so the dashboard shows the
 things that are live instead: plows, lane closures, avalanche closure zones, message signs and cameras.
 
+## Installable
+
+The built app is a PWA: `manifest.webmanifest`, generated icons, and a small service worker (`public/sw.js`).
+Navigations are network-first with a cached shell fallback, `/api/summary` is network-first with the last good
+response cached, static assets are stale-while-revalidate, and live camera/radar images are never cached. Open the
+production build in a browser and use "Install app" / "Add to Home Screen". Service worker registration is skipped
+in dev (`pnpm dev`), so HMR is unaffected.
+
 ## Layout
 
 ```
