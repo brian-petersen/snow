@@ -62,6 +62,18 @@ response cached, static assets are stale-while-revalidate, and live camera/radar
 production build in a browser and use "Install app" / "Add to Home Screen". Service worker registration is skipped
 in dev (`pnpm dev`), so HMR is unaffected.
 
+## Docker
+
+```sh
+docker build -t snow .
+docker run -d --name snow -p 8787:8787 -v snow-data:/app/data --restart unless-stopped snow
+```
+
+The image is multi-stage: Node 26 builds the web app (`vite build`) and compiles the server to `server/dist`, then the
+runtime stage installs production dependencies only and runs as the unprivileged `node` user. It listens on
+`0.0.0.0:8787`, and `/app/data` holds the SQLite snapshot — mount a volume there or you lose the cache on restart.
+`/api/health` is used for the Docker healthcheck. Environment overrides: `PORT`, `HOST`, `SNOW_DB`.
+
 ## Layout
 
 ```

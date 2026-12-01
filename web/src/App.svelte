@@ -202,7 +202,7 @@
 
 <header class="top">
   <div class="brand">
-    <h1>wasatch snow</h1>
+    <h1>snow</h1>
   </div>
   <div class="stamp">
     {#if loadedAt}

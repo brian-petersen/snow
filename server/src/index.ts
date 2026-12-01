@@ -248,9 +248,10 @@ if (existsSync(webDist)) {
 // ---------------------------------------------------------------- boot
 
 const port = Number(process.env.PORT ?? 8787)
+const host = process.env.HOST ?? '127.0.0.1'
 
-serve({ fetch: app.fetch, port, hostname: '127.0.0.1' }, (info) => {
-  log(`snow api on http://127.0.0.1:${info.port}`)
+const server = serve({ fetch: app.fetch, port, hostname: host }, (info) => {
+  log(`snow api on http://${host}:${info.port}`)
   // Warm the cache so the first page load is instant and upstreams see one fetch.
   void buildSnowBoard()
     .then((b) => log(`warm: ${b.rows.length} snow rows`))
@@ -262,3 +263,11 @@ serve({ fetch: app.fetch, port, hostname: '127.0.0.1' }, (info) => {
     .then((f) => log(`warm: ${f.resorts.length} forecasts`))
     .catch((e) => log(`warm forecast failed: ${(e as Error).message}`))
 })
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(signal, () => {
+    log(`${signal} received, shutting down`)
+    server.close(() => process.exit(0))
+    setTimeout(() => process.exit(0), 3000).unref()
+  })
+}

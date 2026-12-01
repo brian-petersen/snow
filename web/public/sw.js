@@ -1,12 +1,12 @@
-/* Minimal offline shell for the wasatch dashboard.
+/* Minimal offline shell for the snow dashboard.
  * - navigations: network first, cached shell as fallback
  * - /api/summary: network first, last good response as fallback
  * - static assets: stale-while-revalidate
  * - camera/radar images: never cached (they are live)
  */
 const VERSION = 'v1'
-const SHELL = `wasatch-shell-${VERSION}`
-const RUNTIME = `wasatch-runtime-${VERSION}`
+const SHELL = `snow-shell-${VERSION}`
+const RUNTIME = `snow-runtime-${VERSION}`
 const SHELL_URLS = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png']
 
 self.addEventListener('install', (event) => {

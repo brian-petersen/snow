@@ -1,6 +1,6 @@
 {
-  "name": "wasatch — snow, canyons, cams",
-  "short_name": "wasatch",
+  "name": "snow — Wasatch mountain conditions",
+  "short_name": "snow",
   "description": "Snow totals, forecast, canyon conditions and cameras for the Wasatch.",
   "start_url": "/",
   "scope": "/",
