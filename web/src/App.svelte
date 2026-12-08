@@ -312,9 +312,17 @@
           <tbody>
             {#each data.forecast.resorts as f (f.slug)}
               {@const strip = blockStrip(f.hours, 48)}
-              <tr>
+              <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_noninteractive_element_interactions -->
+              <tr
+                class="row-link"
+                onclick={(e) => {
+                  // The sparkbar column selects a block instead of opening the modal.
+                  if (e.target instanceof Element && e.target.closest('.sparkcell')) return
+                  openForecast(f.slug)
+                }}
+              >
                 <th scope="row">
-                  <button class="linkish" onclick={() => openForecast(f.slug)}>
+                  <button class="linkish">
                     <span class="name">{f.name}</span>
                     <span class="area">{f.cell}</span>
                   </button>

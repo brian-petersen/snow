@@ -228,6 +228,18 @@ tr:hover th {
   background: rgba(125, 211, 252, 0.035);
 }
 
+table.board tbody tr.row-link {
+  cursor: pointer;
+}
+table.board tbody tr.row-link:hover .name,
+table.board tbody tr.row-link:focus-within .name {
+  color: var(--accent);
+}
+/* The sparkbar cell has its own pointer interaction; it doesn't navigate. */
+table.board tbody tr.row-link .sparkcell {
+  cursor: default;
+}
+
 .sparkcell {
   width: 118px;
   min-width: 118px;
