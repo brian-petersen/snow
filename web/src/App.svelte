@@ -78,6 +78,13 @@
     return () => window.removeEventListener('hashchange', sync)
   })
 
+  // Freeze the page behind any overlay so wheel/touch scroll only moves the modal.
+  const overlayOpen = $derived(!!sheetId || !!fcstSlug || !!openCam)
+  $effect(() => {
+    document.documentElement.classList.toggle('modal-open', overlayOpen)
+    return () => document.documentElement.classList.remove('modal-open')
+  })
+
   function openCanyon(id: string) {
     location.hash = id
     sheetId = id

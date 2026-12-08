@@ -29,6 +29,16 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Reserve the scrollbar gutter so locking scroll doesn't shift the layout. */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* Set while a modal/sheet/lightbox is open (see App.svelte). */
+html.modal-open {
+  overflow: hidden;
+}
+
 body {
   padding: 14px 14px 60px;
   max-width: 1180px;
@@ -610,6 +620,7 @@ button.cam .play {
   justify-content: center;
   padding: 24px 14px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .sheet-panel {
   width: min(1100px, 100%);
