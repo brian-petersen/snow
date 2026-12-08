@@ -7,7 +7,7 @@
   let data = $state<Summary | null>(null)
   let error = $state<string | null>(null)
   let tick = $state(0)
-  let loadedAt = $state<number | null>(null)
+  let lastRefresh = $state<number | null>(null)
   let radarOpen = $state(false)
   let radarTick = $state(0)
   let radarStill = $state(false)
@@ -33,9 +33,11 @@
     try {
       const res = await fetch('/api/summary', { cache: 'no-store' })
       if (!res.ok) throw new Error(`API ${res.status}`)
-      data = (await res.json()) as Summary
-      error = null
-      loadedAt = Date.now()
+      const next = (await res.json()) as Summary
+      data = next
+      lastRefresh = Date.parse(next.generatedAt) || Date.now()
+      // The service worker serves the last good response when the network is down.
+      error = res.headers.get('x-snow-cache') === 'stale' ? 'offline, showing saved data' : null
     } catch (err) {
       error = (err as Error).message
     }
@@ -194,8 +196,12 @@
     return cam.embed ?? ''
   }
 
-  const noaaAge = $derived(data?.freshness?.noaa ?? null)
-  const feedOk = $derived(noaaAge !== null && noaaAge < 4 * 3600_000)
+  function refreshLabel(ms: number): string {
+    const d = new Date(ms)
+    const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+    if (d.toDateString() === new Date().toDateString()) return time
+    return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${time}`
+  }
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -205,16 +211,17 @@
     <h1>snow</h1>
   </div>
   <div class="stamp">
-    {#if loadedAt}
-      <span class="dot {error ? 'dead' : feedOk ? '' : 'stale'}"></span>
-      <span>{new Date(loadedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>
+    {#if lastRefresh}
+      <span>last refreshed at {refreshLabel(lastRefresh)}</span>
     {/if}
     <button class="ghost" onclick={() => void load()}>refresh</button>
   </div>
 </header>
 
-{#if error}
+{#if error && !data}
   <div class="err">Couldn't reach the API: {error}</div>
+{:else if error}
+  <div class="banner">Couldn't refresh — {error}</div>
 {/if}
 
 {#if !data}

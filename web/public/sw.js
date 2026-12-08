@@ -4,7 +4,7 @@
  * - static assets: stale-while-revalidate
  * - camera/radar images: never cached (they are live)
  */
-const VERSION = 'v1'
+const VERSION = 'v2'
 const SHELL = `snow-shell-${VERSION}`
 const RUNTIME = `snow-runtime-${VERSION}`
 const SHELL_URLS = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png']
@@ -32,11 +32,21 @@ async function networkFirst(request, cacheName) {
   const cache = await caches.open(cacheName)
   try {
     const res = await fetch(request)
-    if (res.ok) cache.put(request, res.clone())
+    const json = res.headers.get('content-type')?.includes('application/json')
+    if (res.ok && (request.mode === 'navigate' || json)) cache.put(request, res.clone())
     return res
   } catch {
     const cached = await cache.match(request)
-    if (cached) return cached
+    if (cached) {
+      // Mark cache fallbacks so the app can show a "couldn't refresh" banner.
+      const headers = new Headers(cached.headers)
+      if (request.url.includes('/api/')) headers.set('x-snow-cache', 'stale')
+      return new Response(cached.body, {
+        status: cached.status,
+        statusText: cached.statusText,
+        headers,
+      })
+    }
     if (request.mode === 'navigate') {
       const shell = await caches.match('/')
       if (shell) return shell
