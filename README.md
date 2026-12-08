@@ -72,7 +72,16 @@ docker run -d --name snow -p 8787:8787 -v snow-data:/app/data --restart unless-s
 The image is multi-stage: Node 26 builds the web app (`vite build`) and compiles the server to `server/dist`, then the
 runtime stage installs production dependencies only and runs as the unprivileged `node` user. It listens on
 `0.0.0.0:8787`, and `/app/data` holds the SQLite snapshot — mount a volume there or you lose the cache on restart.
-`/api/health` is used for the Docker healthcheck. Environment overrides: `PORT`, `HOST`, `SNOW_DB`.
+`/api/health` is used for the Docker healthcheck. Environment overrides: `PORT`, `HOST`, `SNOW_DB`, `SNOW_UA`.
+
+`SNOW_UA` is the User-Agent sent to every upstream; NWS asks for a descriptive one with a contact, so set your
+own when deploying:
+
+```sh
+docker run -d --name snow -p 8787:8787 -v snow-data:/app/data \
+  -e SNOW_UA='snow-dashboard/0.1 (+https://github.com/<you>/snow; you@example.com)' \
+  --restart unless-stopped snow
+```
 
 ## Layout
 

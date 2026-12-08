@@ -1,6 +1,7 @@
 {
   "name": "snow",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "packageManager": "pnpm@12.24.0",
   "scripts": {

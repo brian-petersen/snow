@@ -1,4 +1,4 @@
-export const UA = 'snow-dashboard/0.1 (personal; contact: brian@localhost)'
+export const UA = process.env.SNOW_UA?.trim() || 'snow-dashboard/0.1 (personal)'
 
 export function log(...args: unknown[]) {
   const t = new Date().toISOString().slice(11, 19)
