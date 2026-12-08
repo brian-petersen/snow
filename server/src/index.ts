@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildCorridors, buildSnowBoard, snowFreshness } from './board.ts'
-import { RESORTS, findCam } from './config.ts'
+import { EDITION, RESORTS, findCam, isPublicEdition } from './config.ts'
 import { cached } from './db.ts'
 import { hdPreviewUrl, resolveHdCamera } from './sources/hdrelay.ts'
 import { buildForecast } from './sources/nws.ts'
@@ -98,6 +98,15 @@ function guessType(url: string) {
   return 'image/jpeg'
 }
 
+// The public edition may only proxy government-owned imagery and direct feeds
+// (YouTube). Everything resort-owned stays behind the private deployment.
+function camAllowedOnEdition(id: string): boolean {
+  if (!isPublicEdition()) return true
+  if (id.startsWith('udot-')) return true
+  const cam = findCam(id)
+  return cam?.kind === 'image' && cam.access === 'public'
+}
+
 async function resolveCamUrl(id: string): Promise<string | null> {
   const cam = findCam(id)
   if (cam?.kind === 'image' && cam.src) return cam.src
@@ -111,6 +120,7 @@ async function resolveCamUrl(id: string): Promise<string | null> {
 
 app.get('/api/cam/:id', async (c) => {
   const id = c.req.param('id')
+  if (!camAllowedOnEdition(id)) return c.text('unknown cam', 404)
   try {
     const url = await resolveCamUrl(id)
     if (!url) return c.text('unknown cam', 404)
@@ -126,6 +136,8 @@ app.get('/api/cam/:id', async (c) => {
 })
 
 app.get('/api/yt/:id', async (c) => {
+  // The public edition hotlinks YouTube thumbnails instead of proxying them.
+  if (isPublicEdition()) return c.text('not available in the public edition', 404)
   const id = c.req.param('id')
   if (!/^[A-Za-z0-9_-]{6,20}$/.test(id)) return c.text('bad id', 400)
   try {
@@ -163,6 +175,7 @@ app.get('/api/radar', async (c) => {
 const HDRELAY_ID = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{20,32})$/i
 
 app.get('/api/hdrelay/:id', (c) => {
+  if (isPublicEdition()) return c.text('not available in the public edition', 404)
   const id = c.req.param('id')
   if (!HDRELAY_ID.test(id)) return c.text('bad id', 400)
   return c.html(`<!doctype html>
@@ -175,6 +188,7 @@ app.get('/api/hdrelay/:id', (c) => {
 })
 
 app.get('/api/hdrelay/:id/preview', async (c) => {
+  if (isPublicEdition()) return c.text('not available in the public edition', 404)
   const id = c.req.param('id')
   if (!HDRELAY_ID.test(id)) return c.text('bad id', 400)
   try {
@@ -211,7 +225,9 @@ app.get('/api/summary', async (c) => {
     buildCorridors(),
     buildForecast().catch(() => null),
   ])
+  const publicEdition = isPublicEdition()
   return c.json({
+    edition: EDITION,
     generatedAt: new Date().toISOString(),
     ms: Date.now() - started,
     snow,
@@ -223,15 +239,17 @@ app.get('/api/summary', async (c) => {
       name: r.name,
       area: r.area,
       links: r.links,
-      cams: r.cams.map((cam) => ({
-        id: cam.id,
-        label: cam.label,
-        kind: cam.kind,
-        tag: cam.tag ?? null,
-        embed: cam.embed ?? null,
-        preview:
-          cam.kind === 'iframe' && cam.embed?.startsWith('/api/hdrelay/') ? `${cam.embed}/preview` : null,
-      })),
+      cams: r.cams
+        .filter((cam) => !publicEdition || cam.access === 'public')
+        .map((cam) => ({
+          id: cam.id,
+          label: cam.label,
+          kind: cam.kind,
+          tag: cam.tag ?? null,
+          embed: cam.embed ?? null,
+          preview:
+            cam.kind === 'iframe' && cam.embed?.startsWith('/api/hdrelay/') ? `${cam.embed}/preview` : null,
+        })),
     })),
   })
 })

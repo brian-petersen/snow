@@ -1,5 +1,11 @@
 export type CamKind = 'image' | 'youtube' | 'iframe'
 export type CamTag = 'lift' | 'parking' | 'stake' | 'terrain' | 'road'
+export type CamAccess = 'public' | 'restricted'
+export type Edition = 'public' | 'private'
+
+/** `SNOW_EDITION=public` drops resort-owned imagery; everything else is the full private dashboard. */
+export const EDITION: Edition = process.env.SNOW_EDITION === 'public' ? 'public' : 'private'
+export const isPublicEdition = () => EDITION === 'public'
 
 export type Cam = {
   id: string
@@ -10,6 +16,8 @@ export type Cam = {
   /** For youtube: video id, or `live:<channelId>`. For iframe: page URL. */
   embed?: string
   tag?: CamTag
+  /** Whether this feed may appear in the public edition. Defaults to restricted. */
+  access?: CamAccess
 }
 
 export type Resort = {
@@ -31,6 +39,7 @@ const jpeg = (id: string, label: string, src: string, tag: CamTag = 'terrain'): 
   kind: 'image',
   src,
   tag,
+  access: 'restricted',
 })
 
 const yt = (id: string, label: string, video: string, tag: CamTag = 'terrain'): Cam => ({
@@ -39,6 +48,7 @@ const yt = (id: string, label: string, video: string, tag: CamTag = 'terrain'): 
   kind: 'youtube',
   embed: video,
   tag,
+  access: 'public',
 })
 
 const ALTA_CDN = 'https://alta-webcams.sfo3.cdn.digitaloceanspaces.com'
@@ -166,8 +176,22 @@ export const RESORTS: Resort[] = [
       jpeg('dv-6', 'Deer Valley cam 6', 'https://assets3.webcam.io/w/9BDqAz/latest_hd.jpg'),
       jpeg('dv-7', 'Deer Valley cam 7', 'https://assets3.webcam.io/w/zO8xZM/latest_hd.jpg'),
       jpeg('dv-8', 'Deer Valley cam 8', 'https://assets3.webcam.io/w/z2DED9/latest_hd.jpg', 'stake'),
-      { id: 'dv-live-1', label: 'Empire Express Livestream', kind: 'youtube', embed: 'r8qiPv9XCOM', tag: 'lift' },
-      { id: 'dv-live-2', label: 'Revelator Express Livestream', kind: 'youtube', embed: 'XZjubaPbamE', tag: 'lift' },
+      {
+        id: 'dv-live-1',
+        label: 'Empire Express Livestream',
+        kind: 'youtube',
+        embed: 'r8qiPv9XCOM',
+        tag: 'lift',
+        access: 'public',
+      },
+      {
+        id: 'dv-live-2',
+        label: 'Revelator Express Livestream',
+        kind: 'youtube',
+        embed: 'XZjubaPbamE',
+        tag: 'lift',
+        access: 'public',
+      },
     ],
   },
   {
@@ -197,6 +221,7 @@ export const RESORTS: Resort[] = [
       label: i === 0 ? 'Snow Stake (24h)' : `Snowbasin cam ${i + 1}`,
       kind: 'iframe' as const,
       embed: `/api/hdrelay/${id}`,
+      access: 'restricted' as const,
     })),
   },
 ]

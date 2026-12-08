@@ -145,6 +145,14 @@
 
   const camSrc = (id: string) => `/api/cam/${id}?t=${tick}`
 
+  // The public edition is not allowed to proxy YouTube, so it hotlinks thumbnails.
+  const thumbSrc = (embed: string | null | undefined) =>
+    !embed
+      ? ''
+      : data?.edition === 'public'
+        ? `https://i.ytimg.com/vi/${embed}/hqdefault.jpg`
+        : `/api/yt/${embed}`
+
   const radarSrc = () => `/api/radar?${radarStill ? 'still=1&' : ''}t=${radarTick}`
 
   const dayLabel = (iso: string): string =>
@@ -417,19 +425,23 @@
 
   <section>
     <div class="sec-head">
-      <h2>Cameras</h2>
+      <h2>{data.edition === 'public' ? 'Resorts' : 'Cameras'}</h2>
     </div>
     {#each data.resorts as resort (resort.slug)}
       <div class="resort">
         <div class="resort-head">
-          <button
-            class="cam-toggle"
-            aria-expanded={!!openResorts[resort.slug]}
-            onclick={() => toggleResort(resort.slug)}
-          >
-            <span class="caret" class:open={!!openResorts[resort.slug]}>▸</span>
+          {#if resort.cams.length}
+            <button
+              class="cam-toggle"
+              aria-expanded={!!openResorts[resort.slug]}
+              onclick={() => toggleResort(resort.slug)}
+            >
+              <span class="caret" class:open={!!openResorts[resort.slug]}>▸</span>
+              <span class="name">{resort.name}</span>
+            </button>
+          {:else}
             <span class="name">{resort.name}</span>
-          </button>
+          {/if}
           <span class="area">{resort.area}</span>
           <span class="resort-links">
             {#each resort.links as link, i (link.href)}
@@ -438,7 +450,7 @@
             {/each}
           </span>
         </div>
-        {#if openResorts[resort.slug]}
+        {#if resort.cams.length && openResorts[resort.slug]}
           <div class="camgrid">
             {#each resort.cams as cam, i (cam.id)}
             <button class="cam" onclick={() => openGallery(resortItems(resort), i)}>
@@ -458,7 +470,7 @@
                   <span class="ph"></span>
                 {:else}
                   <img
-                    src={`/api/yt/${cam.embed}`}
+                    src={thumbSrc(cam.embed)}
                     alt={cam.label}
                     loading="lazy"
                     onerror={() => (failed[cam.id] = true)}

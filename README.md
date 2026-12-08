@@ -62,6 +62,25 @@ response cached, static assets are stale-while-revalidate, and live camera/radar
 production build in a browser and use "Install app" / "Add to Home Screen". Service worker registration is skipped
 in dev (`pnpm dev`), so HMR is unaffected.
 
+## Editions
+
+`SNOW_EDITION` selects the imagery policy; one image serves both.
+
+- **`private`** (default): every feed is proxied and cached — resort image cams, YouTube thumbnails, HD Relay
+  players, UDOT road cams, and NWS radar.
+- **`public`**: only imagery we can redistribute is served — NWS radar, UDOT road cams, and YouTube cams.
+  YouTube thumbnails are hotlinked from `i.ytimg.com` instead of proxied. Resort-owned image cams and
+  Snowbasin's HD Relay players are omitted, and their proxy routes (`/api/yt`, `/api/hdrelay/*`, and
+  non-UDOT `/api/cam/*`) return 404. Resort names and external links stay visible.
+
+Run the same image twice with different editions:
+
+```sh
+docker run -d --name snow-private -p 8787:8787 -v snow-private:/app/data snow
+docker run -d --name snow-public  -p 8788:8787 -v snow-public:/app/data \
+  -e SNOW_EDITION=public snow
+```
+
 ## Docker
 
 ```sh
@@ -72,7 +91,8 @@ docker run -d --name snow -p 8787:8787 -v snow-data:/app/data --restart unless-s
 The image is multi-stage: Node 26 builds the web app (`vite build`) and compiles the server to `server/dist`, then the
 runtime stage installs production dependencies only and runs as the unprivileged `node` user. It listens on
 `0.0.0.0:8787`, and `/app/data` holds the SQLite snapshot — mount a volume there or you lose the cache on restart.
-`/api/health` is used for the Docker healthcheck. Environment overrides: `PORT`, `HOST`, `SNOW_DB`, `SNOW_UA`.
+`/api/health` is used for the Docker healthcheck. Environment overrides: `PORT`, `HOST`, `SNOW_DB`, `SNOW_UA`,
+`SNOW_EDITION`.
 
 `SNOW_UA` is the User-Agent sent to every upstream; NWS asks for a descriptive one with a contact, so set your
 own when deploying:

@@ -42,6 +42,7 @@ export type ResortMeta = {
 }
 
 export type Summary = {
+  edition: 'public' | 'private'
   generatedAt: string
   ms: number
   snow: { asOf: string; seasonStart: string | null; rows: SnowRow[] }
