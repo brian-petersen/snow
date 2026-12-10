@@ -18,6 +18,9 @@
   --sar: env(safe-area-inset-right, 0px);
   --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left, 0px);
+  /* iOS standalone can report a 0px top inset (WebKit bug 301994) while still
+     drawing under the status bar, so guarantee clearance for the status bar. */
+  --ios-top-min: 84px;
 }
 
 * {
@@ -46,7 +49,7 @@ html.modal-open {
 
 body {
   padding:
-    calc(14px + var(--sat))
+    calc(22px + var(--sat))
     calc(14px + var(--sar))
     calc(60px + var(--sab))
     calc(14px + var(--sal));
@@ -765,7 +768,7 @@ footer {
 @media (max-width: 640px) {
   body {
     padding:
-      calc(10px + var(--sat))
+      calc(18px + var(--sat))
       calc(10px + var(--sar))
       calc(50px + var(--sab))
       calc(10px + var(--sal));
@@ -796,6 +799,22 @@ footer {
   }
   .sheet-cams {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
+
+/* iOS home-screen apps draw under the status bar; keep the top edge clear even
+ * when env(safe-area-inset-top) wrongly reports 0. */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    body {
+      padding-top: max(calc(18px + var(--sat)), var(--ios-top-min));
+    }
+    .sheet {
+      padding-top: max(calc(10px + var(--sat)), var(--ios-top-min));
+    }
+    .lightbox {
+      padding-top: max(calc(16px + var(--sat)), var(--ios-top-min));
+    }
   }
 }
 
