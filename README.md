@@ -18,7 +18,7 @@ Open <http://localhost:5173>. In production, `pnpm build && pnpm start` serves t
 
 | Section | Content | Source | Refresh |
 |---|---|---|---|
-| Snow | 6 resorts × 24h / 48h / 72h / 7d / storm / season + 14-day sparkline + base depth | NOAA National Gridded Snowfall Analysis (4 km, 12Z), NRCS SNOTEL | 3 h |
+| Snow | 6 resorts × 24h / 48h / 72h / 7d / storm / season + 14-day sparkline + base depth; row opens a per-resort detail sheet | NOAA National Gridded Snowfall Analysis (4 km, 12Z), NRCS SNOTEL | 3 h |
 | Gauge | Measured daily snowfall where a real station exists | ACIS / GHCN-Daily: `ALTA`, `SILVER LAKE BRIGHTON` | 1 h |
 | Forecast | 6 resorts × 72 h: snow, temp, wind, gust, POP, NWS weather text; hourly chart + 6 h blocks | `api.weather.gov` gridpoints | 30 min |
 | Canyons | LCC, BCC, Parley's: plow count, lane closures, avalanche closure zones, every road cam | UDOT ArcGIS services | 2–5 min |
@@ -29,7 +29,8 @@ Open <http://localhost:5173>. In production, `pnpm build && pnpm start` serves t
 
 The 24/48/72 h, 7 d, storm and season columns all come from one source: the 12Z National Gridded Snowfall
 Analysis. Each daily 24-hour TIF is sampled at the resort coordinates (3×3 max around the point), and the
-columns are sums of those daily analyses, so every row shares the same clock and method.
+columns are sums of those daily analyses, so every row shares the same clock and method. Clicking a row opens
+a per-resort sheet with the full 14-day series, trailing 7-day totals, base depth/SWE and gauge readings.
 
 Two caveats, both visible in the UI:
 
@@ -117,7 +118,7 @@ server/src/
   sources/udot.ts      closures, camera inventory
   sources/hdrelay.ts   Snowbasin player -> camera id + still frames
   index.ts             Hono app, /api/*, camera proxy
-web/src/               Svelte 5 single page (board, corridor sheet, forecast sheet)
+web/src/               Svelte 5 single page (board, snow sheet, corridor sheet, forecast sheet)
 ```
 
 ## Fetching policy

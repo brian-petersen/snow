@@ -865,6 +865,13 @@ footer {
   stroke-width: 1.5;
   stroke-opacity: 0.9;
 }
+/* Recent-snow rolling total — distinct from the forecast temperature line. */
+.sn-roll {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.5;
+  stroke-opacity: 0.9;
+}
 .fc-days {
   position: relative;
   height: 14px;
@@ -931,7 +938,6 @@ footer {
     max-width: 160px;
   }
 }
-
 
 /* ------------------------------------------------------------------ radar */
 

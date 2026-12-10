@@ -1,6 +1,7 @@
 <script lang="ts">
   import CorridorSheet from './CorridorSheet.svelte'
   import ForecastSheet from './ForecastSheet.svelte'
+  import SnowSheet from './SnowSheet.svelte'
   import Sparkbars from './Sparkbars.svelte'
   import type { CamItem, CorridorView, ResortMeta, Summary } from './types.ts'
 
@@ -25,6 +26,12 @@
 
   let fcstSlug = $state<string | null>(null)
   const fcst = $derived(fcstSlug ? (data?.forecast?.resorts.find((r) => r.slug === fcstSlug) ?? null) : null)
+
+  let snowSlug = $state<string | null>(null)
+  const snowRow = $derived(
+    snowSlug ? (data?.snow.rows.find((r) => r.slug === snowSlug) ?? null) : null,
+  )
+
   const resortNames = $derived(
     Object.fromEntries((data?.resorts ?? []).map((r) => [r.slug, r.name])) as Record<string, string>,
   )
@@ -68,10 +75,18 @@
       if (h.startsWith('fcst-')) {
         fcstSlug = h.slice(5)
         sheetId = null
+        snowSlug = null
+        return
+      }
+      if (h.startsWith('snow-')) {
+        snowSlug = h.slice(5)
+        sheetId = null
+        fcstSlug = null
         return
       }
       sheetId = ['lcc', 'bcc', 'parleys'].includes(h) ? h : null
       fcstSlug = null
+      snowSlug = null
     }
     sync()
     window.addEventListener('hashchange', sync)
@@ -79,7 +94,7 @@
   })
 
   // Freeze the page behind any overlay so wheel/touch scroll only moves the modal.
-  const overlayOpen = $derived(!!sheetId || !!fcstSlug || !!openCam)
+  const overlayOpen = $derived(!!sheetId || !!fcstSlug || !!snowSlug || !!openCam)
   $effect(() => {
     document.documentElement.classList.toggle('modal-open', overlayOpen)
     return () => document.documentElement.classList.remove('modal-open')
@@ -89,18 +104,28 @@
     location.hash = id
     sheetId = id
     fcstSlug = null
+    snowSlug = null
   }
 
   function openForecast(slug: string) {
     location.hash = `fcst-${slug}`
     fcstSlug = slug
     sheetId = null
+    snowSlug = null
+  }
+
+  function openSnow(slug: string) {
+    location.hash = `snow-${slug}`
+    snowSlug = slug
+    sheetId = null
+    fcstSlug = null
   }
 
   function closeSheet() {
     history.pushState(null, '', location.pathname + location.search)
     sheetId = null
     fcstSlug = null
+    snowSlug = null
   }
 
   function toggleResort(slug: string) {
@@ -129,7 +154,7 @@
   function onKey(e: KeyboardEvent) {
     if (e.key === 'Escape') {
       if (openCam) closeGallery()
-      else if (sheetId || fcstSlug) closeSheet()
+      else if (sheetId || fcstSlug || snowSlug) closeSheet()
       return
     }
     if (!openCam) return
@@ -263,18 +288,28 @@
         </thead>
         <tbody>
           {#each data.snow.rows as r (r.slug)}
-            <tr>
+            <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_noninteractive_element_interactions -->
+            <tr
+              class="row-link"
+              onclick={(e) => {
+                // The sparkbar column selects a day instead of opening the modal.
+                if (e.target instanceof Element && e.target.closest('.sparkcell')) return
+                openSnow(r.slug)
+              }}
+            >
               <th scope="row">
-                <span class="name">{r.name}</span>
-                <span class="area">{r.area}</span>
-                {#if r.measured}
-                  <span
-                    class="gauge"
-                    title={`Measured daily snowfall at ${r.measured.label} (8,710–8,740 ft): ${fmt(r.measured.season)}" season, ${fmt(r.measured.d7)}" last 7d. The NOAA 4 km analysis above reads ${fmt(r.season)}" for the same period.`}
-                  >
-                    gauge {fmt(r.measured.season)}&Prime;
-                  </span>
-                {/if}
+                <button class="linkish">
+                  <span class="name">{r.name}</span>
+                  <span class="area">{r.area}</span>
+                  {#if r.measured}
+                    <span
+                      class="gauge"
+                      title={`Measured daily snowfall at ${r.measured.label} (8,710–8,740 ft): ${fmt(r.measured.season)}" season, ${fmt(r.measured.d7)}" last 7d. The NOAA 4 km analysis above reads ${fmt(r.season)}" for the same period.`}
+                    >
+                      gauge {fmt(r.measured.season)}&Prime;
+                    </span>
+                  {/if}
+                </button>
               </th>
               <td class="n" class:zero={!r.h24}>{fmt(r.h24)}<span class="unit">″</span></td>
               <td class="n c48" class:zero={!r.h48}>{fmt(r.h48)}<span class="unit">″</span></td>
@@ -570,6 +605,10 @@
     onclose={closeSheet}
     onopen={(items, index) => openGallery(items, index)}
   />
+{/if}
+
+{#if snowRow}
+  <SnowSheet row={snowRow} seasonStart={data?.snow.seasonStart ?? null} onclose={closeSheet} />
 {/if}
 
 {#if fcst}
