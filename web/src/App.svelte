@@ -2,6 +2,8 @@
   import CorridorSheet from './CorridorSheet.svelte'
   import ForecastSheet from './ForecastSheet.svelte'
   import SnowSheet from './SnowSheet.svelte'
+  import Snowfall from './Snowfall.svelte'
+  import Snowflake from './Snowflake.svelte'
   import Sparkbars from './Sparkbars.svelte'
   import type { CamItem, CorridorView, ResortMeta, Summary } from './types.ts'
 
@@ -20,6 +22,30 @@
   let gallery = $state<CamItem[]>([])
   let gi = $state(0)
   const openCam = $derived(gallery.length ? (gallery[gi] ?? null) : null)
+
+  // Logo flourish: on a hover-capable pointer it runs only while hovering
+  // (clicking does nothing). On touch, a tap runs it for 3s; tapping again
+  // while it's running stops it early.
+  let logoHover = $state(false)
+  let logoBurst = $state(false)
+  let logoPointer = 'mouse'
+  let burstTimer: ReturnType<typeof setTimeout> | undefined
+  const flaking = $derived(logoHover || logoBurst)
+
+  function snowBurst() {
+    if (logoPointer !== 'touch') return
+    clearTimeout(burstTimer)
+    if (logoBurst) {
+      logoBurst = false
+      return
+    }
+    logoBurst = true
+    burstTimer = setTimeout(() => {
+      logoBurst = false
+    }, 3_000)
+  }
+
+  $effect(() => () => clearTimeout(burstTimer))
 
   let sheetId = $state<string | null>(null)
   const sheet = $derived(sheetId ? (data?.corridors.find((c) => c.id === sheetId) ?? null) : null)
@@ -246,10 +272,29 @@
 
 <svelte:window onkeydown={onKey} />
 
+<Snowfall active={flaking} />
+
 <header class="top">
-  <div class="brand">
-    <h1>snow</h1>
-  </div>
+  <h1 class="brand">
+    <button
+      type="button"
+      class="logo-btn"
+      aria-label="snow — make it snow"
+      onpointerenter={(e) => {
+        if (e.pointerType !== 'touch') logoHover = true
+      }}
+      onpointerleave={() => {
+        logoHover = false
+      }}
+      onpointerdown={(e) => {
+        logoPointer = e.pointerType
+      }}
+      onclick={snowBurst}
+    >
+      <span class="logo-flake"><Snowflake spinning={flaking} /></span>
+      <span class="wordmark">snow</span>
+    </button>
+  </h1>
   <div class="stamp">
     {#if lastRefresh}
       <span>last refreshed at {refreshLabel(lastRefresh)}</span>

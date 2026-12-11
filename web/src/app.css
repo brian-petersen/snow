@@ -81,7 +81,7 @@ h3 {
 
 .top {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
@@ -90,12 +90,61 @@ h3 {
 
 .brand {
   display: flex;
-  align-items: baseline;
-  gap: 9px;
+  align-items: center;
+  margin: 0;
 }
-.brand h1 {
+.wordmark {
   font-size: 19px;
   letter-spacing: -0.02em;
+}
+.logo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: -4px -6px;
+  padding: 4px 6px;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.logo-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.logo-flake {
+  display: block;
+  width: 26px;
+  height: 26px;
+  color: var(--accent);
+  transition:
+    color 0.18s ease,
+    filter 0.18s ease;
+}
+.logo-btn:hover .logo-flake,
+.logo-btn:focus-visible .logo-flake {
+  color: #bae6fd;
+  filter: drop-shadow(0 0 6px rgba(125, 211, 252, 0.7));
+}
+/* CSS-only spin fallback: as long as hover matches (which the glow proves),
+   the flake turns even if the JS hover state hasn't landed yet. */
+@keyframes logo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.logo-btn:focus-visible .logo-flake svg {
+  animation: logo-spin 1.5s linear infinite;
+  transform-origin: 50% 50%;
+}
+@media (hover: hover) {
+  .logo-btn:hover .logo-flake svg {
+    animation: logo-spin 1.5s linear infinite;
+    transform-origin: 50% 50%;
+  }
 }
 
 .stamp {
