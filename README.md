@@ -8,11 +8,15 @@ on one page. No accounts, no keys, no scraping.
 ```sh
 mise install        # node 26 + pnpm
 pnpm install
-pnpm dev            # api on :8787, web on :5173
+pnpm dev            # api on :8787, web on :5173 (localhost only)
 ```
 
 Open <http://localhost:5173>. In production, `pnpm build && pnpm start` serves the built UI from the API on
 <http://127.0.0.1:8787>.
+
+To reach the dev server from another device, use `pnpm dev:all` (or `WEB_HOST=0.0.0.0 pnpm dev`), then open
+`http://<tailscale-ip>:5173` or your MagicDNS name. The API still binds to localhost; `/api/*` is reached
+through Vite's proxy. `WEB_HOST` can also be a specific address.
 
 ## What's on the page
 
